@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Administración · Una Amistad Navideña</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <canvas id="snow"></canvas>
+  <main class="wrap">
+    <header class="hero">
+      <span class="emoji">🔐</span>
+      <h1 id="title">Una Amistad Navideña</h1>
+      <p class="subtitle">Panel de administración</p>
+    </header>
+
+    <div class="loader" id="loader">Cargando… ❄️</div>
+
+    <section class="card hidden" id="panel">
+      <h2>Participación</h2>
+      <p class="hint" id="summary"></p>
+      <div class="progress"><div id="bar" style="width:0"></div></div>
+
+      <div class="linkbox" style="margin-bottom:18px">
+        <div class="lbl">🔗 Enlace para las participantes</div>
+        <div class="copyrow">
+          <input id="groupLink" readonly />
+          <button class="btn small" id="copy">Copiar</button>
+        </div>
+      </div>
+
+      <ul class="list" id="list"></ul>
+      <p class="hint" style="margin-top:14px">Aquí no se muestra quién le regala a quién, para que tú también puedas jugar 😉. "Liberar" permite que esa persona vuelva a elegir su nombre (útil si alguien se equivocó o si dos comparten el mismo wifi).</p>
+    </section>
+
+    <section class="card hidden" id="errorCard">
+      <h2>Ups 😕</h2>
+      <p class="hint" id="errorMsg"></p>
+    </section>
+
+    <footer>Hecho con 💝 para Una Amistad Navideña</footer>
+  </main>
+
+  <script src="/common.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const slug = location.pathname.split('/')[2];
+    const token = new URLSearchParams(location.search).get('token') || '';
+
+    async function load() {
+      try {
+        const g = await api(`/api/admin/${slug}?token=${encodeURIComponent(token)}`);
+        $('#title').textContent = g.name;
+        $('#groupLink').value = `${location.origin}/g/${g.slug}`;
+        const done = g.participants.filter((p) => p.claimed_at).length;
+        const total = g.participants.length;
+        $('#summary').textContent = `${done} de ${total} ya descubrieron a su amigo secreto`;
+        $('#bar').style.width = (total ? (done / total) * 100 : 0) + '%';
+
+        const list = $('#list');
+        list.innerHTML = '';
+        for (const p of g.participants) {
+          const li = document.createElement('li');
+          const left = document.createElement('div');
+          const nm = document.createElement('div');
+          nm.textContent = p.name;
+          nm.style.fontWeight = '500';
+          const st = document.createElement('div');
+          st.className = 'status' + (p.claimed_at ? ' ok' : '');
+          st.textContent = p.claimed_at
+            ? '✅ Ya participó · ' + new Date(p.claimed_at).toLocaleString('es')
+            : '⏳ Pendiente';
+          left.append(nm, st);
+          li.appendChild(left);
+          if (p.claimed_at) {
+            const b = document.createElement('button');
+            b.className = 'btn small ghost';
+            b.textContent = 'Liberar';
+            b.addEventListener('click', async () => {
+              if (!confirm(`¿Liberar el nombre de ${p.name}? Podrá volver a elegirlo.`)) return;
+              b.disabled = true;
+              try {
+                await api(`/api/admin/${slug}/reset`, { method: 'POST', body: { token, participantId: p.id } });
+                load();
+              } catch (err) { alert(err.message); b.disabled = false; }
+            });
+            li.appendChild(b);
+          }
+          list.appendChild(li);
+        }
+        $('#loader').classList.add('hidden');
+        $('#panel').classList.remove('hidden');
+      } catch (err) {
+        $('#loader').classList.add('hidden');
+        $('#errorMsg').textContent = err.message;
+        $('#errorCard').classList.remove('hidden');
+      }
+    }
+
+    $('#copy').addEventListener('click', (e) => copyText($('#groupLink').value, e.target));
+    load();
+    setInterval(load, 15000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Una Amistad Navideña · Amigo Secreto</title>
+  <meta name="description" content="Crea el sorteo de amigo secreto de Una Amistad Navideña" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <canvas id="snow"></canvas>
+  <main class="wrap">
+    <header class="hero">
+      <span class="emoji">🎄</span>
+      <h1>Una Amistad Navideña</h1>
+      <p class="subtitle">Organiza el amigo secreto del grupo en un minuto ✨</p>
+    </header>
+
+    <section class="card" id="formCard">
+      <h2>Crear el sorteo</h2>
+      <p class="hint">Escribe los nombres de todas las amigas, uno por línea. El sorteo se hace automáticamente y nadie se toca a sí misma.</p>
+      <form id="form">
+        <label for="name">Nombre del grupo</label>
+        <input id="name" value="Una Amistad Navideña" maxlength="60" />
+
+        <label for="names">Participantes</label>
+        <textarea id="names" placeholder="María&#10;Lucía&#10;Andrea&#10;Valeria" required></textarea>
+        <p class="hint" id="count" style="margin:6px 0 0">0 participantes</p>
+
+        <div class="row">
+          <div>
+            <label for="budget">Presupuesto (opcional)</label>
+            <input id="budget" placeholder="Ej: S/ 50" maxlength="40" />
+          </div>
+          <div>
+            <label for="eventDate">Fecha del intercambio (opcional)</label>
+            <input id="eventDate" placeholder="Ej: 24 de diciembre" maxlength="40" />
+          </div>
+        </div>
+
+        <div id="error" class="error hidden"></div>
+        <button class="btn block" id="submit" type="submit">🎅 Hacer el sorteo</button>
+      </form>
+    </section>
+
+    <section class="card hidden" id="doneCard">
+      <h2>¡Sorteo listo! 🎉</h2>
+      <p class="hint">Comparte el enlace con el grupo. Cada una entra, elige su nombre y descubre a su amiga secreta. Solo se puede hacer una vez por dispositivo/conexión.</p>
+
+      <div class="linkbox">
+        <div class="lbl">🔗 Enlace para las participantes</div>
+        <div class="copyrow">
+          <input id="groupLink" readonly />
+          <button class="btn small" data-copy="groupLink">Copiar</button>
+        </div>
+      </div>
+
+      <div class="linkbox">
+        <div class="lbl">🔐 Enlace de administración (solo para ti)</div>
+        <div class="copyrow">
+          <input id="adminLink" readonly />
+          <button class="btn small ghost" data-copy="adminLink">Copiar</button>
+        </div>
+        <p class="warn">Guárdalo: te permite ver quién ya participó y liberar un nombre si alguien se equivoca.</p>
+      </div>
+
+      <div class="actions">
+        <a class="btn green" id="whatsapp" target="_blank" rel="noopener">Compartir por WhatsApp</a>
+        <a class="btn ghost" id="openGroup">Abrir sorteo</a>
+      </div>
+    </section>
+
+    <footer>Hecho con 💝 para Una Amistad Navideña</footer>
+  </main>
+
+  <script src="/common.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const parseNames = () => $('#names').value.split('\n').map((s) => s.trim()).filter(Boolean);
+
+    $('#names').addEventListener('input', () => {
+      const n = parseNames().length;
+      $('#count').textContent = n + (n === 1 ? ' participante' : ' participantes');
+    });
+
+    $('#form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('#error').classList.add('hidden');
+      const btn = $('#submit');
+      btn.disabled = true;
+      btn.textContent = 'Sorteando…';
+      try {
+        const data = await api('/api/groups', {
+          method: 'POST',
+          body: {
+            name: $('#name').value,
+            names: parseNames(),
+            budget: $('#budget').value,
+            eventDate: $('#eventDate').value,
+          },
+        });
+        const groupUrl = `${location.origin}/g/${data.slug}`;
+        const adminUrl = `${location.origin}/admin/${data.slug}?token=${data.adminToken}`;
+        try { localStorage.setItem('admin:' + data.slug, adminUrl); } catch {}
+        $('#groupLink').value = groupUrl;
+        $('#adminLink').value = adminUrl;
+        $('#openGroup').href = groupUrl;
+        const msg = `🎄 ¡Amigo secreto de ${$('#name').value || 'Una Amistad Navideña'}! 🎁\nEntra aquí, elige tu nombre y descubre a quién le regalas:\n${groupUrl}`;
+        $('#whatsapp').href = 'https://wa.me/?text=' + encodeURIComponent(msg);
+        $('#formCard').classList.add('hidden');
+        $('#doneCard').classList.remove('hidden');
+        confetti();
+      } catch (err) {
+        $('#error').textContent = err.message;
+        $('#error').classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🎅 Hacer el sorteo';
+      }
+    });
+
+    document.querySelectorAll('[data-copy]').forEach((b) =>
+      b.addEventListener('click', () => copyText($('#' + b.dataset.copy).value, b))
+    );
+  </script>
+</body>
+</html>

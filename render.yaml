@@ -1,0 +1,25 @@
+# Blueprint de Render: crea la web y la base de datos PostgreSQL automáticamente.
+# En Render: New + → Blueprint → elige este repositorio.
+services:
+  - type: web
+    name: una-amistad-navidena
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: una-amistad-navidena-db
+          property: connectionString
+      - key: IP_SALT
+        generateValue: true
+
+databases:
+  - name: una-amistad-navidena-db
+    plan: free
+    databaseName: amigo_secreto
+    user: amigo_secreto

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Amigo Secreto · Una Amistad Navideña</title>
+  <meta name="description" content="Elige tu nombre y descubre a tu amigo secreto" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <canvas id="snow"></canvas>
+  <main class="wrap">
+    <header class="hero">
+      <span class="emoji">🎁</span>
+      <h1 id="title">Una Amistad Navideña</h1>
+      <p class="subtitle">Amigo secreto</p>
+      <div class="chips" id="chips"></div>
+    </header>
+
+    <div class="loader" id="loader">Cargando… ❄️</div>
+
+    <section class="card hidden" id="pickCard">
+      <h2>¿Quién eres?</h2>
+      <p class="hint">Toca tu nombre para descubrir a tu amigo secreto. ⚠️ Solo puedes hacerlo una vez, ¡elige bien!</p>
+      <div class="names" id="names"></div>
+    </section>
+
+    <section class="card hidden" id="resultCard">
+      <div class="reveal">
+        <h2 id="hello">¡Hola!</h2>
+        <p class="hint" id="tapHint">Toca el regalo para abrirlo 👇</p>
+        <div class="gift shake" id="gift">
+          <div class="box"></div>
+          <div class="ribbon-v"></div>
+          <div class="lid"><span class="bow">🎀</span></div>
+        </div>
+        <div class="secret">
+          <div class="lbl">Tu amigo secreto es…</div>
+          <div class="who" id="who"></div>
+          <div class="note">🤫 ¡Shhh! Que nadie se entere. Toma captura si quieres recordarlo.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card hidden" id="errorCard">
+      <h2>Ups 😕</h2>
+      <p class="hint" id="errorMsg"></p>
+    </section>
+
+    <footer>Hecho con 💝 para Una Amistad Navideña</footer>
+  </main>
+
+  <div class="modal hidden" id="modal">
+    <div class="card">
+      <div style="font-size:40px">🎅</div>
+      <p class="hint" style="margin:6px 0 0">¿Confirmas que eres</p>
+      <div class="big" id="confirmName"></div>
+      <p class="hint">No podrás cambiarlo después.</p>
+      <div id="modalError" class="error hidden"></div>
+      <div class="actions">
+        <button class="btn ghost" id="cancel">No, volver</button>
+        <button class="btn" id="confirm">¡Sí, soy yo!</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/common.js"></script>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const slug = location.pathname.split('/')[2];
+    let selected = null;
+
+    function chip(text) {
+      const c = document.createElement('span');
+      c.className = 'chip';
+      c.textContent = text;
+      $('#chips').appendChild(c);
+    }
+
+    function showResult(mine, animate) {
+      $('#pickCard').classList.add('hidden');
+      $('#resultCard').classList.remove('hidden');
+      $('#hello').textContent = `¡Hola, ${mine.name}! 🎄`;
+      $('#who').textContent = mine.target;
+      const gift = $('#gift');
+      const open = () => {
+        if (gift.classList.contains('open')) return;
+        gift.classList.remove('shake');
+        gift.classList.add('open');
+        $('#tapHint').classList.add('hidden');
+        confetti();
+      };
+      if (animate) {
+        gift.addEventListener('click', open);
+      } else {
+        open();
+      }
+    }
+
+    function showError(msg) {
+      $('#loader').classList.add('hidden');
+      $('#errorMsg').textContent = msg;
+      $('#errorCard').classList.remove('hidden');
+    }
+
+    async function load() {
+      try {
+        const g = await api(`/api/groups/${slug}`);
+        $('#title').textContent = g.name;
+        document.title = `Amigo Secreto · ${g.name}`;
+        if (g.budget) chip('💰 ' + g.budget);
+        if (g.eventDate) chip('📅 ' + g.eventDate);
+        chip('👥 ' + g.participants.length + ' participantes');
+        $('#loader').classList.add('hidden');
+
+        if (g.mine) return showResult(g.mine, false);
+
+        const list = $('#names');
+        list.innerHTML = '';
+        for (const p of g.participants) {
+          const b = document.createElement('button');
+          b.className = 'name-btn';
+          b.disabled = p.taken;
+          const ico = document.createElement('span');
+          ico.className = 'ico';
+          ico.textContent = p.taken ? '✅' : '⭐';
+          const nm = document.createElement('span');
+          nm.textContent = p.name;
+          b.append(ico, nm);
+          b.addEventListener('click', () => {
+            selected = p;
+            $('#confirmName').textContent = p.name + '?';
+            $('#modalError').classList.add('hidden');
+            $('#modal').classList.remove('hidden');
+          });
+          list.appendChild(b);
+        }
+        $('#pickCard').classList.remove('hidden');
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    $('#cancel').addEventListener('click', () => $('#modal').classList.add('hidden'));
+    $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') $('#modal').classList.add('hidden'); });
+
+    $('#confirm').addEventListener('click', async () => {
+      const btn = $('#confirm');
+      btn.disabled = true;
+      try {
+        const data = await api(`/api/groups/${slug}/claim`, { method: 'POST', body: { participantId: selected.id } });
+        $('#modal').classList.add('hidden');
+        showResult(data.mine, true);
+      } catch (err) {
+        if (err.data && err.data.mine) {
+          $('#modal').classList.add('hidden');
+          showResult(err.data.mine, false);
+        } else {
+          $('#modalError').textContent = err.message;
+          $('#modalError').classList.remove('hidden');
+          load();
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    load();
+  </script>
+</body>
+</html>
