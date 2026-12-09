@@ -36,7 +36,7 @@
       </div>
 
       <ul class="list" id="list"></ul>
-      <p class="hint" style="margin-top:14px">Aquí no se muestra quién le regala a quién, para que tú también puedas jugar 😉. "Liberar" permite que esa persona vuelva a elegir su nombre (útil si alguien se equivocó o si dos comparten el mismo wifi).</p>
+      <p class="hint" style="margin-top:14px">Aquí no se muestra quién le regala a quién, para que tú también puedas jugar 😉. "Liberar" permite que esa persona vuelva a elegir su nombre (útil si alguien se equivocó de nombre o borró los datos del navegador).</p>
     </section>
 
     <section class="card hidden" id="errorCard">
@@ -44,7 +44,7 @@
       <p class="hint" id="errorMsg"></p>
     </section>
 
-    <footer>Hecho con 💝 para Una Amistad Navideña</footer>
+    <footer>Hecho con 💖 para Una Amistad Navideña</footer>
   </main>
 
   <script src="/common.js"></script>
@@ -60,7 +60,7 @@
         $('#groupLink').value = `${location.origin}/g/${g.slug}`;
         const done = g.participants.filter((p) => p.claimed_at).length;
         const total = g.participants.length;
-        $('#summary').textContent = `${done} de ${total} ya descubrieron a su amigo secreto`;
+        $('#summary').textContent = `${done} de ${total} ya descubrieron a su amiga secreta`;
         $('#bar').style.width = (total ? (done / total) * 100 : 0) + '%';
 
         const list = $('#list');

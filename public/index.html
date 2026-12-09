@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Una Amistad Navideña · Amigo Secreto</title>
-  <meta name="description" content="Crea el sorteo de amigo secreto de Una Amistad Navideña" />
+  <title>Una Amistad Navideña · Amiga Secreta</title>
+  <meta name="description" content="Crea el sorteo de amiga secreta de Una Amistad Navideña" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,7 +17,7 @@
     <header class="hero">
       <span class="emoji">🎄</span>
       <h1>Una Amistad Navideña</h1>
-      <p class="subtitle">Organiza el amigo secreto del grupo en un minuto ✨</p>
+      <p class="subtitle">Organiza el amiga secreta del grupo en un minuto ✨</p>
     </header>
 
     <section class="card" id="formCard">
@@ -49,7 +49,7 @@
 
     <section class="card hidden" id="doneCard">
       <h2>¡Sorteo listo! 🎉</h2>
-      <p class="hint">Comparte el enlace con el grupo. Cada una entra, elige su nombre y descubre a su amiga secreta. Solo se puede hacer una vez por dispositivo/conexión.</p>
+      <p class="hint">Comparte el enlace con el grupo. Cada una entra, elige su nombre y descubre a su amiga secreta. Solo se puede hacer una vez por dispositivo.</p>
 
       <div class="linkbox">
         <div class="lbl">🔗 Enlace para las participantes</div>
@@ -74,7 +74,7 @@
       </div>
     </section>
 
-    <footer>Hecho con 💝 para Una Amistad Navideña</footer>
+    <footer>Hecho con 💖 para Una Amistad Navideña</footer>
   </main>
 
   <script src="/common.js"></script>
@@ -109,7 +109,7 @@
         $('#groupLink').value = groupUrl;
         $('#adminLink').value = adminUrl;
         $('#openGroup').href = groupUrl;
-        const msg = `🎄 ¡Amigo secreto de ${$('#name').value || 'Una Amistad Navideña'}! 🎁\nEntra aquí, elige tu nombre y descubre a quién le regalas:\n${groupUrl}`;
+        const msg = `🎄 ¡Amiga secreta de ${$('#name').value || 'Una Amistad Navideña'}! 🎁\nEntra aquí, elige tu nombre y descubre a quién le regalas:\n${groupUrl}`;
         $('#whatsapp').href = 'https://wa.me/?text=' + encodeURIComponent(msg);
         $('#formCard').classList.add('hidden');
         $('#doneCard').classList.remove('hidden');

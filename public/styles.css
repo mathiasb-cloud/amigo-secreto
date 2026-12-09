@@ -168,42 +168,104 @@ textarea { min-height: 180px; resize: vertical; line-height: 1.6; }
 .modal .actions { justify-content: center; }
 
 /* Regalo + revelación */
-.reveal { text-align: center; padding: 10px 0; }
-.gift { position: relative; width: 150px; height: 150px; margin: 70px auto 10px; cursor: pointer; }
+:root { --pink: #ff6fa8; --pink-dark: #d9407a; --pink-soft: #ffc2da; }
+.reveal { text-align: center; padding: 10px 0; position: relative; }
+.taps { display: flex; justify-content: center; gap: 8px; margin-top: 4px; }
+.taps span { font-size: 20px; opacity: .3; transition: opacity .2s, transform .3s; }
+.taps span.on { opacity: 1; transform: scale(1.3); }
+
+.gift {
+  position: relative; width: 150px; height: 150px; margin: 70px auto 10px; cursor: pointer;
+  --s: 1; transform: scale(var(--s)); transition: transform .25s;
+  -webkit-tap-highlight-color: transparent; user-select: none;
+}
 .gift .box {
   position: absolute; bottom: 0; left: 10px; width: 130px; height: 100px;
-  background: linear-gradient(180deg, var(--red), var(--red-dark));
-  border-radius: 8px;
+  background: linear-gradient(180deg, var(--pink), var(--pink-dark));
+  border-radius: 10px;
+  box-shadow: 0 14px 30px rgba(255, 111, 168, .35);
+}
+.gift .box::before {
+  content: ''; position: absolute; inset: 0; border-radius: 10px;
+  background: radial-gradient(circle, rgba(255,255,255,.35) 3px, transparent 4px) 0 0 / 22px 22px;
 }
 .gift .lid {
   position: absolute; top: 28px; left: 0; width: 150px; height: 34px;
-  background: linear-gradient(180deg, #ef5060, var(--red));
-  border-radius: 8px; z-index: 2;
-  transition: transform .8s cubic-bezier(.3, 1.6, .5, 1);
+  background: linear-gradient(180deg, #ff8fbd, var(--pink));
+  border-radius: 10px; z-index: 2;
+  transition: transform .9s cubic-bezier(.3, 1.6, .5, 1), opacity .9s;
 }
 .gift .ribbon-v { position: absolute; bottom: 0; left: 65px; width: 20px; height: 100px; background: var(--gold); }
 .gift .lid::after { content: ''; position: absolute; left: 65px; top: 0; width: 20px; height: 34px; background: var(--gold); }
-.gift .bow {
-  position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
-  font-size: 40px; line-height: 1;
-}
-.gift.shake { animation: shake .6s ease-in-out infinite; }
-.gift.open .lid { transform: translate(60px, -40px) rotate(24deg); }
+.gift .bow { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); font-size: 44px; line-height: 1; }
+.gift.shake { animation: shake .8s ease-in-out infinite; }
+.gift.wiggle { animation: wiggle .45s ease; }
+.gift.charging { animation: charge .09s linear infinite; filter: drop-shadow(0 0 25px var(--pink)) brightness(1.15); }
+.gift.open { animation: none; filter: none; }
+.gift.open .lid { transform: translate(90px, -120px) rotate(60deg); opacity: 0; }
+.gift.open .box, .gift.open .ribbon-v { animation: sink .6s ease forwards .2s; }
 
-.secret {
-  opacity: 0; transform: scale(.6) translateY(20px);
-  transition: all .7s cubic-bezier(.3, 1.5, .5, 1) .35s;
+.flash {
+  position: fixed; inset: 0; z-index: 15; pointer-events: none;
+  background: radial-gradient(circle, #fff 0%, var(--pink-soft) 40%, transparent 75%);
+  animation: flash .7s ease-out forwards;
 }
-.gift.open + .secret { opacity: 1; transform: none; }
-.secret .lbl { color: var(--muted); font-size: 15px; }
+
+.burst {
+  position: fixed; z-index: 16; pointer-events: none; font-size: 28px; line-height: 1;
+  animation: burst var(--t, 1.4s) cubic-bezier(.2, .8, .3, 1) forwards;
+}
+.float-heart {
+  position: fixed; bottom: -40px; z-index: 0; pointer-events: none;
+  animation: rise linear forwards; opacity: .8;
+}
+
+.secret { display: none; }
+.secret.show { display: block; animation: pop .7s cubic-bezier(.3, 1.6, .5, 1); }
+.secret .lbl { color: var(--pink-soft); font-size: 16px; font-weight: 500; }
 .secret .who {
   font-family: 'Mountains of Christmas', 'Poppins', cursive;
-  font-size: clamp(44px, 11vw, 72px); font-weight: 700;
-  color: var(--gold);
-  text-shadow: 0 0 30px rgba(245, 195, 91, 0.5);
-  line-height: 1.1; margin: 6px 0 10px; word-break: break-word;
+  font-size: clamp(46px, 12vw, 76px); font-weight: 700;
+  line-height: 1.1; margin: 6px 0 12px; word-break: break-word;
+  filter: drop-shadow(0 0 18px rgba(255, 111, 168, .55));
+}
+.secret .who span {
+  display: inline-block;
+  background: linear-gradient(180deg, #fff0f6, var(--pink) 55%, var(--gold));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: letter .6s cubic-bezier(.3, 1.8, .5, 1) both, glow 2s ease-in-out infinite 1.2s;
+}
+.secret .phrase {
+  display: inline-block; background: rgba(255, 111, 168, .15); border: 1px solid rgba(255, 111, 168, .45);
+  color: #ffe1ee; padding: 10px 16px; border-radius: 999px; font-weight: 500; margin-bottom: 12px;
 }
 .secret .note { color: var(--muted); font-size: 14px; }
+
+@keyframes wiggle {
+  0%, 100% { transform: scale(var(--s)) rotate(0); }
+  20% { transform: scale(calc(var(--s) * 1.12)) rotate(-12deg); }
+  50% { transform: scale(calc(var(--s) * .95)) rotate(10deg); }
+  75% { transform: scale(calc(var(--s) * 1.05)) rotate(-5deg); }
+}
+@keyframes charge {
+  0% { transform: scale(var(--s)) translate(0, 0); }
+  25% { transform: scale(var(--s)) translate(-3px, 2px); }
+  50% { transform: scale(var(--s)) translate(3px, -2px); }
+  75% { transform: scale(var(--s)) translate(-2px, -3px); }
+}
+@keyframes sink { to { transform: translateY(30px) scale(.6); opacity: 0; } }
+@keyframes flash { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes burst {
+  0% { transform: translate(-50%, -50%) scale(.2) rotate(0); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(var(--sc, 1)) rotate(var(--r)); opacity: 0; }
+}
+@keyframes rise {
+  to { transform: translate(var(--drift, 0), -115vh) rotate(var(--r, 20deg)); opacity: 0; }
+}
+@keyframes pop { from { opacity: 0; transform: scale(.5); } }
+@keyframes letter { from { opacity: 0; transform: translateY(-60px) rotate(-20deg) scale(.4); } }
+@keyframes glow { 50% { transform: translateY(-4px); } }
 
 /* Admin */
 .list { list-style: none; }
@@ -238,5 +300,5 @@ footer { text-align: center; color: #7f8ea8; font-size: 13px; margin-top: 30px; 
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  .secret { opacity: 1; transform: none; }
+  .secret.show { animation: none; }
 }

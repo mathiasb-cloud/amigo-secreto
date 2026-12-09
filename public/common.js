@@ -36,9 +36,8 @@
   }
 })();
 
-window.confetti = function () {
-  const colors = ['#e03b4b', '#f5c35b', '#1f9d6b', '#ffffff', '#6ab7ff'];
-  for (let i = 0; i < 120; i++) {
+window.confetti = function (colors = ['#e03b4b', '#f5c35b', '#1f9d6b', '#ffffff', '#6ab7ff'], count = 120) {
+  for (let i = 0; i < count; i++) {
     const c = document.createElement('div');
     c.className = 'confetti';
     c.style.left = Math.random() * 100 + 'vw';

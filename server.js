@@ -53,10 +53,23 @@ async function initDb() {
 const randomSlug = () => crypto.randomBytes(6).toString('base64url');
 const randomToken = () => crypto.randomBytes(24).toString('hex');
 
-function clientIpHash(req) {
-  // Render pone la IP real del cliente en X-Forwarded-For (trust proxy activado)
-  const ip = (req.ip || '').replace(/^::ffff:/, '');
-  return crypto.createHash('sha256').update(IP_SALT + ':' + ip).digest('hex');
+// Identifica el dispositivo con una cookie persistente (1 año).
+// Se guarda solo un hash en la columna claimed_ip (nombre histórico; ya no guarda IPs).
+const DEVICE_COOKIE = 'aan_device';
+function deviceKey(req, res) {
+  const m = new RegExp('(?:^|;\\s*)' + DEVICE_COOKIE + '=([a-f0-9]{32})').exec(req.headers.cookie || '');
+  let id = m && m[1];
+  if (!id) {
+    id = crypto.randomBytes(16).toString('hex');
+    res.cookie(DEVICE_COOKIE, id, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: req.secure,
+      maxAge: 365 * 24 * 60 * 60 * 1000,
+    });
+    req.headers.cookie = (req.headers.cookie ? req.headers.cookie + '; ' : '') + `${DEVICE_COOKIE}=${id}`;
+  }
+  return crypto.createHash('sha256').update(IP_SALT + ':' + id).digest('hex');
 }
 
 function shuffle(arr) {
@@ -171,7 +184,7 @@ app.get('/api/groups/:slug', async (req, res) => {
       budget: g.budget,
       eventDate: g.event_date,
       participants: p.rows,
-      mine: await myResult(g.id, clientIpHash(req)),
+      mine: await myResult(g.id, deviceKey(req, res)),
     });
   } catch (e) {
     console.error(e);
@@ -179,14 +192,14 @@ app.get('/api/groups/:slug', async (req, res) => {
   }
 });
 
-// Descubrir amigo secreto (1 vez por IP)
+// Descubrir amiga secreta (1 vez por dispositivo)
 app.post('/api/groups/:slug/claim', async (req, res) => {
   try {
     const g = await findGroup(req.params.slug);
     if (!g) return res.status(404).json({ error: 'Este sorteo no existe.' });
-    const ipHash = clientIpHash(req);
-    const already = await myResult(g.id, ipHash);
-    if (already) return res.status(409).json({ error: 'Ya descubriste a tu amigo secreto 🎁', mine: already });
+    const devKey = deviceKey(req, res);
+    const already = await myResult(g.id, devKey);
+    if (already) return res.status(409).json({ error: 'Ya descubriste a tu amiga secreta 💝', mine: already });
 
     const pid = parseInt(req.body.participantId, 10);
     if (!pid) return res.status(400).json({ error: 'Elige tu nombre.' });
@@ -196,14 +209,14 @@ app.post('/api/groups/:slug/claim', async (req, res) => {
          FROM participants t
         WHERE p.id = $1 AND p.group_id = $2 AND p.claimed_ip IS NULL AND t.id = p.target_id
         RETURNING p.name, t.name AS target`,
-      [pid, g.id, ipHash]
+      [pid, g.id, devKey]
     );
     if (!r.rows[0]) return res.status(409).json({ error: 'Ese nombre ya fue elegido por otra persona.' });
     res.json({ mine: r.rows[0] });
   } catch (e) {
     if (e.code === '23505') {
       const g = await findGroup(req.params.slug);
-      return res.status(409).json({ error: 'Ya descubriste a tu amigo secreto 🎁', mine: await myResult(g.id, clientIpHash(req)) });
+      return res.status(409).json({ error: 'Ya descubriste a tu amiga secreta 💝', mine: await myResult(g.id, deviceKey(req, res)) });
     }
     console.error(e);
     res.status(500).json({ error: 'Error del servidor.' });

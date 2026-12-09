@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Amigo Secreto · Una Amistad Navideña</title>
-  <meta name="description" content="Elige tu nombre y descubre a tu amigo secreto" />
+  <title>Amiga Secreta · Una Amistad Navideña</title>
+  <meta name="description" content="Elige tu nombre y descubre a tu amiga secreta" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,7 +17,7 @@
     <header class="hero">
       <span class="emoji">🎁</span>
       <h1 id="title">Una Amistad Navideña</h1>
-      <p class="subtitle">Amigo secreto</p>
+      <p class="subtitle">Amiga secreta</p>
       <div class="chips" id="chips"></div>
     </header>
 
@@ -25,22 +25,26 @@
 
     <section class="card hidden" id="pickCard">
       <h2>¿Quién eres?</h2>
-      <p class="hint">Toca tu nombre para descubrir a tu amigo secreto. ⚠️ Solo puedes hacerlo una vez, ¡elige bien!</p>
+      <p class="hint">Toca tu nombre para descubrir a tu amiga secreta. ⚠️ Solo puedes hacerlo una vez, ¡elige bien!</p>
       <div class="names" id="names"></div>
     </section>
 
     <section class="card hidden" id="resultCard">
       <div class="reveal">
         <h2 id="hello">¡Hola!</h2>
-        <p class="hint" id="tapHint">Toca el regalo para abrirlo 👇</p>
+        <div id="tapArea">
+          <p class="hint" id="tapHint" style="margin-bottom:4px">Toca el regalo 3 veces para abrirlo 👇</p>
+          <div class="taps" id="taps"><span>💗</span><span>💗</span><span>💗</span></div>
+        </div>
         <div class="gift shake" id="gift">
           <div class="box"></div>
           <div class="ribbon-v"></div>
           <div class="lid"><span class="bow">🎀</span></div>
         </div>
-        <div class="secret">
-          <div class="lbl">Tu amigo secreto es…</div>
+        <div class="secret" id="secret">
+          <div class="lbl">✨ Tu amiga secreta es… ✨</div>
           <div class="who" id="who"></div>
+          <div class="phrase" id="phrase"></div>
           <div class="note">🤫 ¡Shhh! Que nadie se entere. Toma captura si quieres recordarlo.</div>
         </div>
       </div>
@@ -51,7 +55,7 @@
       <p class="hint" id="errorMsg"></p>
     </section>
 
-    <footer>Hecho con 💝 para Una Amistad Navideña</footer>
+    <footer>Hecho con 💖 para Una Amistad Navideña</footer>
   </main>
 
   <div class="modal hidden" id="modal">
@@ -81,24 +85,125 @@
       $('#chips').appendChild(c);
     }
 
+    const PINKS = ['#ff6fa8', '#ffc2da', '#f5c35b', '#ffffff', '#c77dff', '#ff8fab'];
+    const EMOJIS = ['💖', '🌸', '✨', '🎀', '💅', '👑', '💄', '🦄', '🥂', '💕', '🌷', '⭐', '💋', '🛍️'];
+    const PHRASES = [
+      '¡A consentirla como la reina que es! 👑',
+      'Regla de oro: nada de regalar medias 🧦🙅‍♀️',
+      'Que su regalo la haga gritar de emoción 😍',
+      'Ponte las pilas, que ella se merece lo mejor 💅',
+      'Pista: escucha bien lo que dice que quiere 👀',
+      '¡Hora de ir de compras, amiga! 🛍️',
+      'Ni una palabra… ¡ni siquiera en el grupo de WhatsApp! 🤐',
+      'Un regalo con amor vale el doble 💕',
+    ];
+    const pick = (a) => a[Math.floor(Math.random() * a.length)];
+    const vibrate = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
+
+    function burst(el, n, spread, size) {
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      for (let i = 0; i < n; i++) {
+        const s = document.createElement('span');
+        s.className = 'burst';
+        s.textContent = pick(EMOJIS);
+        const ang = Math.random() * Math.PI * 2;
+        const dist = spread * (0.4 + Math.random() * 0.6);
+        s.style.left = cx + 'px';
+        s.style.top = cy + 'px';
+        s.style.fontSize = size * (0.7 + Math.random() * 0.7) + 'px';
+        s.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+        s.style.setProperty('--dy', Math.sin(ang) * dist - spread * 0.2 + 'px');
+        s.style.setProperty('--r', (Math.random() * 360 - 180) + 'deg');
+        s.style.setProperty('--sc', 0.8 + Math.random() * 0.8);
+        s.style.setProperty('--t', 1 + Math.random() * 0.9 + 's');
+        document.body.appendChild(s);
+        setTimeout(() => s.remove(), 2200);
+      }
+    }
+
+    function floatingHearts() {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const spawn = () => {
+        const h = document.createElement('span');
+        h.className = 'float-heart';
+        h.textContent = pick(['💗', '💖', '💕', '🌸', '✨', '🎀']);
+        h.style.left = Math.random() * 100 + 'vw';
+        h.style.fontSize = 16 + Math.random() * 22 + 'px';
+        h.style.animationDuration = 6 + Math.random() * 6 + 's';
+        h.style.setProperty('--drift', (Math.random() * 120 - 60) + 'px');
+        h.style.setProperty('--r', (Math.random() * 60 - 30) + 'deg');
+        document.body.appendChild(h);
+        setTimeout(() => h.remove(), 13000);
+      };
+      for (let i = 0; i < 6; i++) setTimeout(spawn, i * 300);
+      setInterval(spawn, 900);
+    }
+
+    function revealName(target) {
+      const who = $('#who');
+      who.innerHTML = '';
+      [...target].forEach((ch, i) => {
+        const s = document.createElement('span');
+        s.textContent = ch === ' ' ? ' ' : ch;
+        s.style.animationDelay = `${0.25 + i * 0.09}s, ${1.2 + i * 0.12}s`;
+        who.appendChild(s);
+      });
+      $('#phrase').textContent = pick(PHRASES);
+      $('#secret').classList.add('show');
+      $('#tapArea').classList.add('hidden');
+      floatingHearts();
+    }
+
     function showResult(mine, animate) {
       $('#pickCard').classList.add('hidden');
       $('#resultCard').classList.remove('hidden');
-      $('#hello').textContent = `¡Hola, ${mine.name}! 🎄`;
-      $('#who').textContent = mine.target;
+      $('#hello').textContent = `¡Hola, ${mine.name}! 💖`;
       const gift = $('#gift');
-      const open = () => {
-        if (gift.classList.contains('open')) return;
-        gift.classList.remove('shake');
-        gift.classList.add('open');
-        $('#tapHint').classList.add('hidden');
-        confetti();
-      };
-      if (animate) {
-        gift.addEventListener('click', open);
-      } else {
-        open();
+
+      if (!animate) {
+        gift.classList.add('hidden');
+        revealName(mine.target);
+        return;
       }
+
+      const hints = ['¡Otra vez! 🙈', '¡Una más, ya casi! 💓'];
+      const dots = document.querySelectorAll('#taps span');
+      let taps = 0;
+      gift.addEventListener('click', () => {
+        if (taps >= 3) return;
+        taps++;
+        dots[taps - 1].classList.add('on');
+        vibrate(40);
+        gift.classList.remove('shake', 'wiggle');
+        void gift.offsetWidth;
+        gift.style.setProperty('--s', 1 + taps * 0.1);
+        burst(gift, 5 + taps * 3, 90 + taps * 30, 22);
+
+        if (taps < 3) {
+          gift.classList.add('wiggle');
+          $('#tapHint').textContent = hints[taps - 1];
+          return;
+        }
+
+        $('#tapHint').textContent = '¡Aquí vieneeee! 🥁';
+        gift.classList.add('charging');
+        vibrate([60, 40, 60, 40, 60, 40, 200]);
+        setTimeout(() => {
+          gift.classList.remove('charging');
+          gift.classList.add('open');
+          const f = document.createElement('div');
+          f.className = 'flash';
+          document.body.appendChild(f);
+          setTimeout(() => f.remove(), 800);
+          burst(gift, 40, 320, 30);
+          confetti(PINKS, 160);
+          setTimeout(() => {
+            gift.classList.add('hidden');
+            revealName(mine.target);
+          }, 650);
+        }, 1100);
+      });
     }
 
     function showError(msg) {
@@ -111,7 +216,7 @@
       try {
         const g = await api(`/api/groups/${slug}`);
         $('#title').textContent = g.name;
-        document.title = `Amigo Secreto · ${g.name}`;
+        document.title = `Amiga Secreta · ${g.name}`;
         if (g.budget) chip('💰 ' + g.budget);
         if (g.eventDate) chip('📅 ' + g.eventDate);
         chip('👥 ' + g.participants.length + ' participantes');
