@@ -14,8 +14,10 @@ if (!DATABASE_URL) {
   process.exit(1);
 }
 
-// En Render la URL interna no usa SSL; la externa (*.render.com) sí.
-const useSSL = process.env.PGSSL === 'require' || /\.render\.com/.test(DATABASE_URL);
+// SSL para Neon, URLs externas de Render o cualquier URL con sslmode=require.
+// La URL interna de Render no usa SSL.
+const useSSL =
+  process.env.PGSSL === 'require' || /\.render\.com|neon\.tech|sslmode=require/.test(DATABASE_URL);
 const pool = new Pool({
   connectionString: DATABASE_URL,
   ssl: useSSL ? { rejectUnauthorized: false } : false,
